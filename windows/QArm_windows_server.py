@@ -12,7 +12,7 @@ import constants
 
 directory_path = os.path.dirname(constants.path_to_interface)
 if directory_path not in sys.path:
-    sys.path.append(directory_path)
+    sys.path.insert(0, directory_path)  # before the qarm env's lab-machine-env\QArm-control path
 from QArm_functions import QArm_Lab_interface
 
 HOST = '0.0.0.0'
@@ -29,7 +29,10 @@ def telemetry_stream_loop(conn, arm_helper, stop_event):
         except (socket.error, BrokenPipeError):
             break
 
-QArm_helper = QArm_Lab_interface()
+# Changes from Lab 3: calibration on (windows\qarm\QArm_calibration.py sag correction, floor 22 mm
+# above the table), and QArm_functions is loaded from windows\qarm (sys.path.insert above).
+# The arm still goes to QArm.HOME_POSE (all joints 0) as soon as it is attached, as in Lab 3.
+QArm_helper = QArm_Lab_interface(calibration=True)
 
 mode = "-1"
 while(int(mode) != 0 and int(mode) != 1):

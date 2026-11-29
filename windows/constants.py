@@ -16,9 +16,10 @@ controller_file = (
     / "QArm_traj_controllers.py"
 )
 
+# The project's own copy of lab-machine-env\QArm-control (QArm_functions.py, QArm_calibration.py).
 interface_file = (
-    lab_machine_env
-    / "QArm-control"
+    Path(__file__).resolve().parent          # windows\
+    / "qarm"
     / "QArm_functions.py"
 )
 

@@ -1,3 +1,7 @@
+"""
+Generates a Charuco board image for camera calibration, using Charuco DICT_5x5_100. 
+"""
+
 import cv2
 import math
 import argparse
