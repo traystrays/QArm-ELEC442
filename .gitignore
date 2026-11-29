@@ -1,0 +1,17 @@
+# .gitignore
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+ros2_ws/src/my_test_pkg
+
+build
+install
+log
+
+# Python virtual environments & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# VS Code container internals
+.vscode

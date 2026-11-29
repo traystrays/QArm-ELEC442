@@ -1,0 +1,80 @@
+// {
+//   "name": "ELEC442 QArm Project",
+//   // Point to prebaked GHCR image.
+//   "image": "ghcr.io/ubc-elec-442-labs-2026/cv-lab:humble",
+  
+//   "workspaceFolder": "/workspaces/CV_lab",
+//   "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/CV_lab,type=bind,consistency=cached",
+
+//   "containerEnv": {
+//     "DISPLAY": "${localEnv:DISPLAY}",
+//     "WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}",
+//     "XDG_RUNTIME_DIR": "${localEnv:XDG_RUNTIME_DIR}",
+//     "QT_X11_NO_MITSHM": "1"
+//   },
+
+//   "runArgs": [
+//     "--privileged",
+//     "--net=host",
+//     "--ipc=host",
+//     "-v", "/dev:/dev",
+//     "--device=/dev/dxg"
+//   ],
+
+//   "customizations": {
+//     "vscode": {
+//       "extensions": [
+//         "ms-python.python",
+//         "ms-vscode.cpptools",
+//         "ms-iot.vscode-ros"
+//       ]
+//     }
+//   },
+
+//   "shutdownAction": "stopContainer"
+// }
+
+{
+  "name": "ELEC442 QArm Project",
+  // Point to prebaked GHCR image.
+  "image": "ghcr.io/ubc-elec-442-labs-2026/cv-lab:humble",
+
+  "workspaceFolder": "/workspaces/CV_lab",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/CV_lab,type=bind,consistency=cached",
+
+  "mounts": [
+    "source=qarm-proj-build,target=/workspaces/CV_lab/ros2_ws/build,type=volume",
+    "source=qarm-proj-install,target=/workspaces/CV_lab/ros2_ws/install,type=volume",
+    "source=qarm-proj-log,target=/workspaces/CV_lab/ros2_ws/log,type=volume",
+    "source=qarm-proj-ros-log,target=/root/.ros,type=volume"
+  ],
+
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}",
+    "XDG_RUNTIME_DIR": "${localEnv:XDG_RUNTIME_DIR}",
+    "QT_X11_NO_MITSHM": "1",
+    // Prevent Python from writing .pyc files across the Windows NTFS mount
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+
+  "runArgs": [
+    "--privileged",
+    "--net=host",
+    "--ipc=host",
+    "-v", "/dev:/dev",
+    "--device=/dev/dxg"
+  ],
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-vscode.cpptools",
+        "ms-iot.vscode-ros"
+      ]
+    }
+  },
+
+  "shutdownAction": "stopContainer"
+}
