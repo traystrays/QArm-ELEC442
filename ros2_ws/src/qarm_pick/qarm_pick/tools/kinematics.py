@@ -54,3 +54,8 @@ def tip_position(phi):
 def within_limits(phi):
     phi = np.asarray(phi, dtype=float)
     return bool(np.all(phi >= JOINT_MIN) and np.all(phi <= JOINT_MAX))
+
+
+def approach_axis(phi):
+    """Unit z axis of frame {4} in the base frame: the direction the gripper points."""
+    return forward_kinematics(phi)[:3, 2]

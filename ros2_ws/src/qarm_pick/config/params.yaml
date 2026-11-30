@@ -1,0 +1,62 @@
+# Parameters for qarm_pick nodes. Loaded by launch/pick.launch.py and launch/perception_test.launch.py.
+# Work area (reachable with the 0.28 m standoff and visible from the survey pose):
+#   r = sqrt(x^2 + y^2) from 0.40 to 0.62 m, |y| <= 0.18 m, objects 5-8 cm tall.
+
+/**:
+  ros__parameters:
+    data_dir: /workspaces/CV_lab/data          # trials.csv, perception_log.csv, taught IBVS goals
+    hand_eye_file: ''                          # '' = config/hand_eye.yaml (pseudo calibration until Step 2)
+
+perception_a:
+  ros__parameters:
+    colors: [green, red]
+    green_lower: [35, 100, 100]
+    green_upper: [85, 255, 255]
+    red_lower: [0, 120, 80, 170, 120, 80]      # red wraps around hue 0: two ranges
+    red_upper: [10, 255, 255, 180, 255, 255]
+    z_min: 0.4                                 # D415 depth is unreliable closer than this
+    z_max: 1.0
+    min_area: 400
+    show: true
+
+perception_b:
+  ros__parameters:
+    colors: [green, red]
+    green_lower: [35, 100, 100]
+    green_upper: [85, 255, 255]
+    red_lower: [0, 120, 80, 170, 120, 80]
+    red_upper: [10, 255, 255, 180, 255, 255]
+    z_min: 0.4
+    z_max: 1.0
+    min_area: 400
+    object_radius: 0.02                        # used only when the top face is not visible
+    table_z: -0.011                            # fallback; B measures the table around the object
+    temporal_frames: 3                         # per-pixel median over this many depth frames while still
+    show: true
+
+pick_manager:
+  ros__parameters:
+    survey_pose: [0.0, -0.698, 1.222, 0.0]     # rad, [0, -40, 70, 0] deg: camera looks down at the work area
+    standoff: 0.28                             # m, last approach along the gripper axis (camera stays > 0.4 m away)
+    lock_cam_dist: 0.48                        # m, PBVS locks the target when the camera is this close
+    object_radius: 0.02                        # m, perception A: centre is this far behind the seen surface
+    floor_z: 0.016                             # m, lowest tip command. The server's calibrated floor is 0.011 (22 mm above
+                                               # the table) and it stops itself below that. Use 0.06 if calibration is off.
+    joint_speed: 0.5                           # rad/s
+    line_speed: 0.06                           # m/s
+    approach_speed: 0.04                       # m/s (PBVS)
+    lift: 0.10                                 # m
+    jaw_axis: 'y'                              # tip-frame axis the jaws close along (check on the real gripper)
+    use_yaw: true
+    ibvs_gain: 0.6
+    ibvs_qdot_max: 0.25                        # rad/s
+    rate_hz: 30.0
+    bin_names: [default, green, red]
+    bin_default: [0.10, 0.40, 0.20]            # m, base frame: drop point above each bin
+    bin_green: [0.10, 0.40, 0.20]
+    bin_red: [0.10, -0.40, 0.20]
+
+target_logger:
+  ros__parameters:
+    tag: run                                   # set per recording on the command line, with the ground truth:
+                                               #   gt:=[0.45,0.10,0.019]  (object centre, m, base frame)
