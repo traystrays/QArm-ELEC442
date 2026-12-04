@@ -12,7 +12,7 @@ from fake_ros import CameraInfo, Empty, Float64MultiArray, Image, Node, Point, i
 
 BUS = install()
 
-from qarm_pick.perception_node import INFO_FIELDS, PerceptionNode, parse_colors   # noqa: E402
+from qarm_pick.perception_node import INFO_FIELDS, PerceptionNode, default_config_path, parse_colors  # noqa: E402
 from qarm_pick.pick_manager import PickManager, info_to_detection, load_goal       # noqa: E402
 from qarm_pick.sim.scene import Obj, SimArm, intrinsics, render                    # noqa: E402
 from qarm_pick.tools.hand_eye import HandEye                                       # noqa: E402
@@ -47,7 +47,8 @@ def run_system(tmp_path, perception, control, obj, teach_at=None, max_ticks=2400
     comm = FakeComm((0.0, 0.0, 0.0, 0.0))          # server starts the arm at all zeros
     K, size = intrinsics()
     BUS.deliver('/camera/camera/color/camera_info', CameraInfo(k=K.ravel()))
-    he = HandEye()
+    # The simulated camera must sit where the nodes think it is: use the calibration they load.
+    he = HandEye.from_file(default_config_path('hand_eye.npz'))
     tick_cb = pm.timers[0][1]
     dt = pm.timers[0][0]
 

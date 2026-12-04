@@ -1,7 +1,9 @@
 """
 Eye-in-hand calibration with a ChArUco board (plan Step 2, steps 3-4). Runs on Windows:
 
-    & $env:QARM_PYTHON windows\\hand_eye_calibration.py --hardware 1
+    & $env:QARM_PYTHON -m windows.calibration.hand_eye_calibration --hardware 1
+
+(from the project folder; -m is needed because it imports windows.calibration.*)
 
 Keys (in the camera window)
     n   move to the next pose in POSES
@@ -42,11 +44,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, 'calib_data')
 
 # ---------------------------------------------------------------- board (measure it!)
-SQUARES_X = 9
-SQUARES_Y = 5
-SQUARE_LENGTH_M = 0.0300       # measure one square with calipers
-MARKER_LENGTH_M = 0.0225       # 75 % of the square on the provided board
-DICTIONARY = cv2.aruco.DICT_5X5_100
+SQUARES_X = 7
+SQUARES_Y = 6
+SQUARE_LENGTH_M = 0.0150       # measure one square with calipers
+MARKER_LENGTH_M = 0.0110       # 75 % of the square on the provided board
+DICTIONARY = cv2.aruco.DICT_4X4_100
+LEGACY_PATTERN = True          # the printed board uses OpenCV's older ChArUco layout (0 corners without it)
 
 MIN_CORNERS = 12
 MAX_REPROJ_PX = 1.0
@@ -54,14 +57,13 @@ FRAMES_PER_POSE = 5
 STILL_TOL_RAD = 0.002
 
 # ---------------------------------------------------------------- poses (wrist always 0)
-# Your 10 Lab 3 poses, then 6 candidates mirrored in base yaw. Press n to skip any pose
-# where the board is not visible; aim for 15-20 recorded poses with varied yaw AND tilt.
+# Poses collected 2026-12-03 with QArm_keyboard_control.py (calibration on), one photo each
+# in windows/realsense/captures/ (poses.csv). Wrist always 0. Press n to skip any pose where
+# the board is not visible.
 POSES_DEG = [
-    [21.9, 9.9, 0, 0], [7.2, 29.1, -21.6, 0], [-13.2, 42, -28.8, 0], [-4.5, -6.3, 22.2, 0],
-    [9.6, -17.2, 38.1, 0], [-21.0, -9.6, 30.6, 0], [-3.6, 58.5, -60.6, 0], [9.3, 39.0, -39.9, 0],
-    [-5.7, 73.5, -90.6, 0], [-7.8, 11.7, 10.2, 0],
-    [-21.9, 9.9, 0, 0], [13.2, 42, -28.8, 0], [21.0, -9.6, 30.6, 0], [-9.6, -17.2, 38.1, 0],
-    [3.6, 58.5, -60.6, 0], [-9.3, 39.0, -39.9, 0],
+    [0.0, 18.6, 35.1, 0.0], [6.9, 29.7, 27.3, 0.0], [-11.7, 25.2, 27.3, 0.0], [-5.4, 36.9, 21.3, 0.0],
+    [0.0, 31.2, 31.5, 0.0], [-9.6, 23.4, 34.8, 0.0], [0.0, 33.3, 22.5, 0.0], [-12.9, 15.3, 38.1, 0.0],
+    [10.5, -21.3, 60.3, 0.0], [10.5, 8.7, 42.9, 0.0],
 ]
 POSES = [np.deg2rad(p) for p in POSES_DEG]
 
@@ -69,6 +71,7 @@ POSES = [np.deg2rad(p) for p in POSES_DEG]
 def make_detector():
     dictionary = cv2.aruco.getPredefinedDictionary(DICTIONARY)
     board = cv2.aruco.CharucoBoard((SQUARES_X, SQUARES_Y), SQUARE_LENGTH_M, MARKER_LENGTH_M, dictionary)
+    board.setLegacyPattern(LEGACY_PATTERN)
     det_params = cv2.aruco.DetectorParameters()
     det_params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
     detector = cv2.aruco.CharucoDetector(board, cv2.aruco.CharucoParameters(), det_params)
@@ -104,6 +107,59 @@ def mean_rotation(Rs):
     return R
 
 
+def wait_for_camera(timeout_s=60):
+    """Wait until Windows sees a RealSense, printing what to check. Exits after timeout_s."""
+    if len(rs.context().query_devices()) > 0:
+        return
+    print('No RealSense found. Check:\n'
+          '  1. usbipd list  (PowerShell) - if the camera shows "Attached", run in an admin PowerShell:\n'
+          '         usbipd detach --busid <BUSID>\n'
+          '  2. unplug and replug the camera (blue USB 3 port)\n'
+          f'Waiting up to {timeout_s} s for the camera ... (Ctrl+C to stop)')
+    start = time.time()
+    while time.time() - start < timeout_s:
+        time.sleep(1.0)
+        if len(rs.context().query_devices()) > 0:
+            print('Camera found.')
+            time.sleep(2.0)   # let it finish starting before opening the stream
+            return
+    sys.exit('Still no RealSense camera; nothing was moved. Fix the USB connection and run again.')
+
+
+# Colour mode: 640x480 at 30 fps, the same as windows/realsense/capture_rgb.py (the mode the
+# pose photos were taken in). The intrinsics are read from this stream.
+COLOR_MODES = [(640, 480, 30)]
+
+
+def start_color_stream(attempts=5):
+    """Start the colour stream, retrying if the camera is still settling. Returns (pipeline, profile)."""
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            dev = rs.context().query_devices()[0]
+            usb = (dev.get_info(rs.camera_info.usb_type_descriptor)
+                   if dev.supports(rs.camera_info.usb_type_descriptor) else '?')
+            if attempt == 1:
+                print(f'Camera: {dev.get_info(rs.camera_info.name)}, USB {usb}')
+                if not usb.startswith('3'):
+                    print('  Warning: not on USB 3 - use a blue USB 3 port, directly on the PC (no hub).')
+            for w, h, fps in COLOR_MODES:
+                pipeline = rs.pipeline()
+                config = rs.config()
+                config.enable_stream(rs.stream.color, w, h, rs.format.bgr8, fps)
+                profile = pipeline.start(config)
+                print(f'Colour stream: {w}x{h} at {fps} fps')
+                return pipeline, profile
+        except (RuntimeError, IndexError) as error:
+            last_error = error
+            print(f'  Camera not ready (attempt {attempt}/{attempts}): {error}')
+            time.sleep(2.0)
+    sys.exit(f'Could not start the RealSense: {last_error}\n'
+             'Nothing was moved. Unplug the camera, plug it into a blue USB 3 port directly on the PC, '
+             'wait 5 s and run again. Close any other program using it first (capture_rgb.py, '
+             'realsense_viewer.py, RealSense Viewer, the Windows Camera app).')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--hardware', type=int, choices=[0, 1])
@@ -111,17 +167,18 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     out_npz = os.path.join(DATA_DIR, time.strftime('handeye_%Y%m%d_%H%M%S.npz'))
 
-    pipeline = rs.pipeline()
-    config = rs.config()
-    config.enable_stream(rs.stream.color, 1280, 720, rs.format.bgr8, 30)
-    profile = pipeline.start(config)
+    wait_for_camera()
+    pipeline, profile = start_color_stream()
     intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
     K = np.array([[intr.fx, 0, intr.ppx], [0, intr.fy, intr.ppy], [0, 0, 1]], dtype=np.float64)
     dist = np.array(intr.coeffs, dtype=np.float64).reshape(-1, 1)
     board, detector = make_detector()
 
     data = {'R_gripper2base': [], 't_gripper2base': [], 'R_target2cam': [], 't_target2cam': [], 'phi': []}
-    helper = QArm_Lab_interface(hold_on_attach=True)
+    # calibration=True: the same sag correction as QArm_keyboard_control.py, so each pose puts the
+    # arm where it was when the poses were collected (and the floor limit is 22 mm, not 61 mm).
+    # The recorded data uses the MEASURED joints, so this does not bias the solution.
+    helper = QArm_Lab_interface(hold_on_attach=True, calibration=True)
     order = np.random.permutation(len(POSES))
     idx = -1
     print(__doc__)
@@ -192,7 +249,7 @@ def main():
                     solve_hand_eye.report(results, len(data['phi']))
                     best = solve_hand_eye.best_method(results)
                     r = results[best]
-                    out_npz_he = os.path.join(HERE, '..', 'ros2_ws', 'src', 'qarm_pick', 'config', 'hand_eye.npz')
+                    out_npz_he = os.path.join(HERE, '..', '..', 'ros2_ws', 'src', 'qarm_pick', 'config', 'hand_eye.npz')
                     solve_hand_eye.write_npz(os.path.abspath(out_npz_he), r['R'], r['t'], best, r['rms_mm'],
                                               r['max_angle_deg'], len(data['phi']))
                     print(f'Best: {best}. Written to {os.path.abspath(out_npz_he)}')

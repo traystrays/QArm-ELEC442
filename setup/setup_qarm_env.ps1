@@ -16,6 +16,7 @@
          Quanser Academic Resources' requirements.txt (with opencv-python
          swapped for opencv-contrib-python, needed for cv2.aruco), plus
          numpy<2.4, pyrealsense2, pygame, matplotlib, scipy.
+         OpenCV is held below 5 (4.x): OpenCV 5.1 changed the ChArUco API.
       5. Adds a .pth file so the env can import pal/hal (Quanser Academic
          Resources) and QArm_functions (lab-machine-env\QArm-control).
       6. Verifies every import used by lab-machine-env and ELEC442-QArm.
@@ -268,7 +269,7 @@ finally {
 
 Invoke-External -FilePath $Py `
     -ArgumentList @('-m', 'pip', 'install', '--upgrade',
-        'numpy<2.4', 'opencv-contrib-python', 'pyrealsense2', 'pygame', 'matplotlib', 'scipy') `
+        'numpy<2.4', 'opencv-contrib-python<5', 'pyrealsense2', 'pygame', 'matplotlib', 'scipy') `
     -Description 'Installing course and project packages'
 
 # ------------------------------------------- 5. import paths

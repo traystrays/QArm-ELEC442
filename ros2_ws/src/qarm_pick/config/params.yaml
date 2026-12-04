@@ -5,7 +5,7 @@
 /**:
   ros__parameters:
     data_dir: /workspaces/CV_lab/data          # trials.csv, perception_log.csv, taught IBVS goals
-    hand_eye_file: ''                          # '' = config/hand_eye.yaml (pseudo calibration until Step 2)
+    hand_eye_file: /workspaces/CV_lab/ros2_ws/src/qarm_pick/config/hand_eye_intrinsic.npz   # solved with the factory intrinsics (what camera_info gives at runtime); '' = config/hand_eye.npz
 
 perception_a:
   ros__parameters:

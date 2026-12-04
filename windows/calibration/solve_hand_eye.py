@@ -152,7 +152,7 @@ def best_method(results):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('npz')
-    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ros2_ws',
+    ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ros2_ws',
                                                   'src', 'qarm_pick', 'config', 'hand_eye.npz'))
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()

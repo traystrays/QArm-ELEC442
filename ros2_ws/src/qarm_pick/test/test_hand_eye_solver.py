@@ -9,10 +9,12 @@ from qarm_pick.tools.hand_eye import DEFAULT_R, DEFAULT_T, HandEye, make_tf
 from qarm_pick.tools.kinematics import forward_kinematics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location('solve_hand_eye',
-                                              os.path.join(HERE, '..', '..', '..', '..', 'windows', 'solve_hand_eye.py'))
-if not os.path.exists(spec.origin):        # flat layout used while developing
-    spec = importlib.util.spec_from_file_location('solve_hand_eye', os.path.join(HERE, '..', 'windows', 'solve_hand_eye.py'))
+REPO = os.path.join(HERE, '..', '..', '..', '..')
+CANDIDATES = [os.path.join(REPO, 'windows', 'calibration', 'solve_hand_eye.py'),   # current layout
+              os.path.join(REPO, 'windows', 'solve_hand_eye.py'),                  # before the calibration/ folder
+              os.path.join(HERE, '..', 'windows', 'solve_hand_eye.py')]            # flat layout used while developing
+spec = importlib.util.spec_from_file_location(
+    'solve_hand_eye', next((p for p in CANDIDATES if os.path.exists(p)), CANDIDATES[0]))
 she = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(she)
 

@@ -76,5 +76,8 @@
     }
   },
 
+  // The setup guide's .bashrc tip uses /workspaces/lab-infrastructure; point it at this repo.
+  "postStartCommand": "ln -sfn /workspaces/CV_lab /workspaces/lab-infrastructure",
+
   "shutdownAction": "stopContainer"
 }

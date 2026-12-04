@@ -22,12 +22,18 @@ def frame(obj, noise=0.0, q=SURVEY):
 
 # ---------------------------------------------------------------- hand-eye
 
-def test_config_file_matches_pseudo_calibration():
+def test_config_file_is_a_plausible_calibration():
+    """config/hand_eye.npz may be the pseudo calibration or a real one: check it is a proper
+    rigid transform and close enough to the nominal mount to rule out a gross solver error."""
     import os
     path = os.path.join(os.path.dirname(__file__), '..', 'config', 'hand_eye.npz')
     R, t = load_hand_eye(path)
-    assert np.allclose(R @ R.T, np.eye(3), atol=1e-9)
-    assert np.allclose(HandEye(R, t).X, HE.X, atol=1e-6)
+    assert np.allclose(R @ R.T, np.eye(3), atol=1e-6)
+    assert np.linalg.det(R) == pytest.approx(1.0, abs=1e-6)
+    d = np.linalg.inv(HE.X) @ HandEye(R, t).X
+    angle = np.degrees(np.arccos(np.clip((np.trace(d[:3, :3]) - 1) / 2, -1, 1)))
+    assert np.linalg.norm(d[:3, 3]) < 0.10, 'camera offset more than 10 cm from the nominal mount'
+    assert angle < 15.0, 'camera rotation more than 15 deg from the nominal mount'
 
 
 def test_project_deproject_inverse():

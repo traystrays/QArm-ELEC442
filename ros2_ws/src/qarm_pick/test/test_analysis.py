@@ -10,7 +10,7 @@ from fake_ros import Float64MultiArray, Node, install
 
 BUS = install()
 
-from qarm_pick.perception_node import INFO_FIELDS          # noqa: E402
+from qarm_pick.perception_node import INFO_FIELDS, default_config_path   # noqa: E402
 from qarm_pick.pick_manager import TRIAL_FIELDS            # noqa: E402
 from qarm_pick.target_logger import TargetLogger           # noqa: E402
 from qarm_pick.tools.hand_eye import HandEye               # noqa: E402
@@ -81,7 +81,8 @@ def test_target_logger_and_perception_analysis(tmp_path):
     gt = [0.5, 0.05, 0.019]
     Node.overrides = {'target_logger': {'data_dir': str(tmp_path), 'tag': 'p1', 'gt': gt}}
     logger = TargetLogger()
-    he = HandEye()
+    # The simulated camera must sit where the nodes think it is: use the calibration they load.
+    he = HandEye.from_file(default_config_path('hand_eye.npz'))
     phi = np.array([0.0, -0.698, 1.222, 0.0])
     rng = np.random.default_rng(0)
     for method, bias in (('a', np.array([-0.02, 0.0, 0.015])), ('b', np.zeros(3))):
